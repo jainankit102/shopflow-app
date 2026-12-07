@@ -1,6 +1,7 @@
 package com.shopflow.catalog;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -46,5 +47,13 @@ public class ProductController {
         return productService.changePrice(sku, body.price());
         // return ResponseEntity.ok(updatedProduct);
     }
+
+     /** Used by order-service: GET /api/products/batch?skus=KB-001,MS-002 */
+    @GetMapping("/batch")
+    public List<ProductDto> batch(@RequestParam List<String> skus) {
+        // chaos.maybeMisbehave();
+        return productService.getAll(skus);
+    }
+
 
 }

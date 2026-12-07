@@ -3,7 +3,7 @@ package com.shopflow.catalog;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-@SpringBootApplication(scanBasePackages = {"com.shopflow.catalog", "com.shopflow.common.web"})
+@SpringBootApplication(scanBasePackages = {"com.shopflow.catalog", "com.shopflow.common"})
 public class CatalogServiceApplication {
 
 	public static void main(String[] args) {
