@@ -20,6 +20,19 @@ spring:
         hibernate:
             ddl-auto: validate # Flyway owns the schema; Hibernate only checks it matches
 
+    data:
+        redis:
+            host: ${REDIS_HOST:localhost}
+            port: 6379
+            timeout: 500ms
+
+shopflow:
+    cache:
+        product-ttl: 10m
+    chaos:
+        failure-rate: ${CHAOS_FAILURE_RATE:0}
+        latency-ms: ${CHAOS_LATENCY_MS:0} # a slow cache is worse than no cache
+
 eureka:
     client:
         service-url:
