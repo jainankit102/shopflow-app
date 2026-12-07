@@ -19,3 +19,11 @@ spring:
         open-in-view: false
         hibernate:
             ddl-auto: validate
+eureka:
+    client:
+        service-url:
+            defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+        registry-fetch-interval-seconds: 5
+    instance:
+        prefer-ip-address: true # register the container IP, so scaled replicas are distinct
+        lease-renewal-interval-in-seconds: 5
