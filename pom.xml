@@ -38,6 +38,7 @@
 
 	<modules>
 		<module>shopflow-common</module>
+		<module>discovery-service</module>
 		<module>catalog-service</module>
 		<module>inventory-service</module>
 		<module>order-service</module>

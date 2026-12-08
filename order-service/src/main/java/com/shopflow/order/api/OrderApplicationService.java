@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.shopflow.common.web.ApiException;
 import com.shopflow.order.client.CatalogClient;
+import com.shopflow.order.client.DownstreamServices;
 import com.shopflow.order.client.InventoryClient;
 import com.shopflow.order.idempotency.IdempotencyService;
 import com.shopflow.order.idempotency.IdempotencyService.StoredResponse;
@@ -29,16 +30,18 @@ public class OrderApplicationService {
 
     private final IdempotencyService idempotency;
     private final OrderTransaction transaction;
+    private final DownstreamServices downstream;
     private final JsonCodec json;
     // temp
     private final CatalogClient catalogClient;
 
     public OrderApplicationService(IdempotencyService idempotency, OrderTransaction transaction, JsonCodec json,
-            CatalogClient catalogClient) {
+            CatalogClient catalogClient, DownstreamServices downstream) {
         this.idempotency = idempotency;
         this.transaction = transaction;
         this.json = json;
         this.catalogClient = catalogClient;
+        this.downstream = downstream;
     }
 
     public record Result(int status, String body, boolean replayed) {
@@ -54,8 +57,20 @@ public class OrderApplicationService {
 
         try {
             List<String> skus = request.items().stream().map(PlaceOrderRequest.Item::sku).distinct().toList();
-            Map<String, CatalogClient.ProductInfo> prices = catalogClient.batch(skus).stream()
-                    .collect(Collectors.toMap(CatalogClient.ProductInfo::sku, Function.identity()));
+
+            Map<String, CatalogClient.ProductInfo> prices = downstream.prices(skus);
+            List<String> unknown = skus.stream().filter(s -> !prices.containsKey(s)).toList();
+
+            if (!unknown.isEmpty()) {
+                throw ApiException.badRequest("UNKNOWN_SKU", "Unknown SKUs: " + unknown);
+            }
+
+            downstream.stock(skus).ifPresent(stock -> rejectIfOutOfStock(request, stock));
+
+            // Map<String, CatalogClient.ProductInfo> prices =
+            // catalogClient.batch(skus).stream()
+            // .collect(Collectors.toMap(CatalogClient.ProductInfo::sku,
+            // Function.identity()));
 
             String body = transaction.createOrder(idempotencyKey, request, prices);
             return new Result(201, body, false);

@@ -40,3 +40,7 @@ eureka:
     instance:
         prefer-ip-address: true
         lease-renewal-interval-in-seconds: 5
+
+management:
+    endpoints:
+        enabled-by-default: false

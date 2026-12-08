@@ -11,8 +11,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @HttpExchange("/api/inventory")
 public interface InventoryClient {
 
-    @GetExchange ("/availablity")
-    List<Stock> availabilty(@RequestParam("skus") List<String> skus);
+    @GetExchange ("/availability")
+    List<Stock> availability(@RequestParam("skus") List<String> skus);
 
     @JsonIgnoreProperties (ignoreUnknown = true)
     record Stock(String sku, int available) {

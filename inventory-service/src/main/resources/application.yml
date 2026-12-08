@@ -27,3 +27,8 @@ eureka:
     instance:
         prefer-ip-address: true # register the container IP, so scaled replicas are distinct
         lease-renewal-interval-in-seconds: 5
+
+
+management:
+    endpoints:
+        enabled-by-default: false

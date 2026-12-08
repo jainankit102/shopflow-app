@@ -1,0 +1,26 @@
+server:
+    port: 8761
+
+spring:
+    application:
+        name: discovery-service
+
+eureka:
+    client:
+        register-with-eureka: false
+        fetch-registry: false
+    server:
+        # Self-preservation keeps stale instances when many heartbeats are missed (protects against
+        # network partitions). It is confusing in a laptop demo where you stop containers on purpose.
+        enable-self-preservation: false
+        eviction-interval-timer-in-ms: 5000
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,info,prometheus
+    endpoint:
+        health:
+            probes:
+                enabled: true

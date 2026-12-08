@@ -14,7 +14,7 @@ public record PlaceOrderRequest(
         @NotEmpty @Size(max = 20) List<@Valid Item> items) {
 
     public record Item(
-            @NotBlank @Size(max = 32) String sku,
+        @NotBlank @Size(max = 32) String sku,
             @Positive @Max(100) int quantity) {
     }
 

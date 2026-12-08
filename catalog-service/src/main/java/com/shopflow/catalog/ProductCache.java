@@ -27,20 +27,24 @@ public class ProductCache {
     private final Counter misses;
     private final Counter errors;
 
-    public ProductCache(StringRedisTemplate redis, JsonMapper json, MeterRegistry registry, @Value("${shopflow.catalog.cache.ttl:10m}") Duration ttl) {
+    public ProductCache(StringRedisTemplate redis, JsonMapper json, MeterRegistry registry, @Value("${shopflow.cache.ttl:10m}") Duration ttl) {
         log.info("ProductCache initialized");
         this.redis = redis;
         this.json = json;
         this.ttl = ttl;
-        this.hits = Counter.builder("product.cache.hits").register(registry);
-        this.misses = Counter.builder("product.cache.misses").register(registry);
-        this.errors = Counter.builder("product.cache.errors").register(registry);
+        this.hits = Counter.builder("shopflow.cache.requests").tag("cache", "product").tag("result", "hit")
+                .register(registry);
+        this.misses = Counter.builder("shopflow.cache.requests").tag("cache", "product").tag("result", "miss")
+                .register(registry);
+        this.errors = Counter.builder("shopflow.cache.requests").tag("cache", "product").tag("result", "error")
+                .register(registry);
 
     }
 
     public Optional<ProductDto> get(String sku) {
         try {
             String cached = redis.opsForValue().get(PREFIX + sku);
+            log.info("ProductCache.get({}) returned {}", sku, cached);
             if (cached == null) {
                 misses.increment();
                 return Optional.empty();
@@ -66,6 +70,7 @@ public class ProductCache {
 
     public void evict(String sku) {
         try {
+            log.info("Delete sku from cachce {}", sku);
             redis.delete(PREFIX + sku);
         } catch (RuntimeException e) {
             // The TTL is the safety net: a stale entry disappears within ~10 minutes anyway.

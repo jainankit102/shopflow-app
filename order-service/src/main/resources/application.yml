@@ -20,11 +20,37 @@ spring:
         hibernate:
             ddl-auto: validate
 
+# Circuit breaker settings (read by Spring Cloud CircuitBreaker's Resilience4J integration)
+resilience4j:
+    circuitbreaker:
+        configs:
+            default:
+                sliding-window-type: COUNT_BASED
+                sliding-window-size: 10 # judge health on the last 10 calls
+                minimum-number-of-calls: 5 # ...but only once at least 5 calls were made
+                failure-rate-threshold: 50 # open when >= 50% failed
+                slow-call-duration-threshold: 1s
+                slow-call-rate-threshold: 80 # also open when >= 80% of calls are slower than 1s
+                wait-duration-in-open-state: 10s # reject instantly for 10s, then probe
+                permitted-number-of-calls-in-half-open-state: 2
+                # 4xx means "your request is wrong", not "the service is sick": don't count it.
+                ignore-exceptions:
+                    - org.springframework.web.client.HttpClientErrorException
+        instances:
+            catalog:
+                base-config: default
+            inventory:
+                base-config: default
+
 eureka:
     client:
         service-url:
-            defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
-        registry-fetch-interval-seconds: 120
+            defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+        registry-fetch-interval-seconds: 10
     instance:
         prefer-ip-address: true # register the container IP, so scaled replicas are distinct
         lease-renewal-interval-in-seconds: 5
+
+management:
+    endpoints:
+        enabled-by-default: false
