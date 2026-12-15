@@ -19,13 +19,13 @@ spring:
         open-in-view: false
         hibernate:
             ddl-auto: validate
-    
+
     kafka:
         bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:29092}
         producer:
-            acks: all                 # wait until all in-sync replicas have the message
+            acks: all # wait until all in-sync replicas have the message
             properties:
-                enable.idempotence: true  # broker drops duplicates caused by producer retries
+                enable.idempotence: true # broker drops duplicates caused by producer retries
         consumer:
             group-id: inventory-service
             auto-offset-reset: earliest
@@ -49,4 +49,27 @@ shopflow:
         poll-interval-ms: 500
 management:
     endpoints:
-        enabled-by-default: false
+        web:
+            exposure:
+                include: health,info,prometheus,metrics
+    endpoint:
+        health:
+            probes:
+                enabled: true # /actuator/health/liveness and /actuator/health/readiness
+            show-details: always
+    tracing:
+        sampling:
+            probability: 1.0 # trace every request in dev; 5-10% is typical in production
+    opentelemetry:
+        tracing:
+            export:
+                otlp:
+                    endpoint: ${OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+    otlp:
+        metrics:
+            export:
+                enabled: false # Prometheus scrapes /actuator/prometheus instead (pull model)
+    metrics:
+        distribution:
+            percentiles-histogram:
+                http.server.requests: true
