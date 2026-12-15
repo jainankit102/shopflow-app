@@ -5,6 +5,8 @@ server:
 spring:
     application:
         name: catalog-service
+    kafka:
+        bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:29092}
     threads:
         virtual:
             enabled: true

@@ -19,6 +19,27 @@ spring:
         open-in-view: false
         hibernate:
             ddl-auto: validate
+    kafka:
+        bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:29092}
+        producer:
+            acks: all                 # wait until all in-sync replicas have the message
+            properties:
+                enable.idempotence: true  # broker drops duplicates caused by producer retries
+        consumer:
+            group-id: order-service
+            auto-offset-reset: earliest
+            properties:
+                max.poll.interval.ms: 300000
+            listener:
+                observation-enabled: true # continue the trace from the incoming traceparent header
+            template:
+                observation-enabled: true # add a traceparent header to outgoing messages
+    cloud:
+        circuitbreaker:
+            resilience4j:
+        # Run calls on the caller thread (no TimeLimiter thread hop): trace context stays intact and
+        # the HTTP client's read timeout (2s, see HttpClientsConfig) acts as the timeout instead.
+                disable-time-limiter: true
 
 # Circuit breaker settings (read by Spring Cloud CircuitBreaker's Resilience4J integration)
 resilience4j:
@@ -51,6 +72,10 @@ eureka:
         prefer-ip-address: true # register the container IP, so scaled replicas are distinct
         lease-renewal-interval-in-seconds: 5
 
+
+shopflow:
+    outbox:
+        poll-interval-ms: 500
 management:
     endpoints:
         enabled-by-default: false

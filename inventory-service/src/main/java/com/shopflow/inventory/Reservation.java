@@ -10,11 +10,13 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-@Entity 
-@Table (name = "reservations")
+@Entity
+@Table(name = "reservations")
 public class Reservation {
 
-    public enum Status { RESERVED, RELEASED, COMMITTED }
+    public enum Status {
+        RESERVED, RELEASED, COMMITTED
+    }
 
     @Id
     private UUID id;
@@ -28,14 +30,14 @@ public class Reservation {
     @Column(nullable = false)
     private String sku;
 
-    @Column (nullable = false, name = "created_at")
+    @Column(nullable = false, name = "created_at")
     private Instant createdAt;
 
-    @Column (nullable = false, name = "updated_at")
+    @Column(nullable = false, name = "updated_at")
     private Instant updatedAt;
 
     @Enumerated(EnumType.STRING)
-    @Column (nullable = false)
+    @Column(nullable = false)
     private Status status;
 
     protected Reservation() {
@@ -70,6 +72,9 @@ public class Reservation {
     public int getQuantity() {
         return quantity;
     }
-    
+
+    public String getSku() {
+        return sku;
+    }
 
 }

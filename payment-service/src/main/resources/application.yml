@@ -1,0 +1,75 @@
+server:
+    port: 8084
+    shutdown: graceful
+
+spring:
+    application:
+        name: payment-service
+    threads:
+        virtual:
+            enabled: true
+    mongodb:
+        # Spring Boot 4 moved MongoDB connection settings from spring.data.mongodb.* to spring.mongodb.*
+        uri: mongodb://${MONGO_USER:shopflow}:${MONGO_PASSWORD:shopflow}@${MONGO_HOST:localhost}:27017/payments?authSource=admin
+    data:
+        mongodb:
+            # Spring Data MongoDB 5 has NO default for BigDecimal any more: choose explicitly.
+            # DECIMAL128 = MongoDB's native exact decimal type (numeric sorting, range queries, $inc work).
+            representation:
+                big-decimal: decimal128
+    kafka:
+        bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:29092}
+        producer:
+            acks: all # wait until all in-sync replicas have the message
+            properties:
+                enable.idempotence: true # broker drops duplicates caused by producer retries
+        consumer:
+            group-id: payment-service
+            auto-offset-reset: earliest
+            properties:
+                max.poll.interval.ms: 300000
+        listener:
+            observation-enabled: true # continue the trace from the incoming traceparent header
+        template:
+            observation-enabled: true # add a traceparent header to outgoing messages
+
+shopflow:
+    payment:
+        transient-failure-rate: ${PAYMENT_TRANSIENT_FAILURE_RATE:0.2} # 20% of gateway calls "time out"
+        customer-limit: 2000 # orders above this are declined
+
+eureka:
+    client:
+        service-url:
+            defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+        registry-fetch-interval-seconds: 5
+    instance:
+        prefer-ip-address: true # register the container IP, so scaled replicas are distinct
+        lease-renewal-interval-in-seconds: 5
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,info,prometheus,metrics
+    endpoint:
+        health:
+            probes:
+                enabled: true # /actuator/health/liveness and /actuator/health/readiness
+            show-details: always
+    tracing:
+        sampling:
+            probability: 1.0 # trace every request in dev; 5-10% is typical in production
+    opentelemetry:
+        tracing:
+            export:
+                otlp:
+                    endpoint: ${OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+    otlp:
+        metrics:
+            export:
+                enabled: false # Prometheus scrapes /actuator/prometheus instead (pull model)
+    metrics:
+        distribution:
+            percentiles-histogram:
+                http.server.requests: true
