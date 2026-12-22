@@ -13,6 +13,7 @@ set PORT=%~1
 :: UPDATE THESE PORTS TO MATCH YOUR SERVICES
 :: =================================================================
 if "%PORT%"=="8761" set SERVICE=discovery-service
+if "%PORT%"=="8080" set SERVICE=api-gateway
 if "%PORT%"=="8081" set SERVICE=catalog-service
 if "%PORT%"=="8082" set SERVICE=inventory-service
 if "%PORT%"=="8083" set SERVICE=order-service

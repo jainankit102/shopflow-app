@@ -13,5 +13,6 @@ start /B mvn spring-boot:run -pl inventory-service > logs\inventory.log 2>&1
 start /B mvn spring-boot:run -pl order-service > logs\order.log 2>&1
 start /B mvn spring-boot:run -pl payment-service > logs\payment.log 2>&1
 start /B mvn spring-boot:run -pl notification-service > logs\notification.log 2>&1
+start /B mvn spring-boot:run -pl api-gateway > logs\gateway.log 2>&1
 
 echo All 6 services started! Check the 'logs' folder to view live logs.
