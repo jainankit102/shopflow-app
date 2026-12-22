@@ -16,7 +16,7 @@ public class AlertWebhookController {
     
     private static final Logger log = LoggerFactory.getLogger(AlertWebhookController.class);
 
-    @PostMapping("/internals/alert")
+    @PostMapping("/internal/alerts")
     @SuppressWarnings("unchecked")
     public ResponseEntity<Void> receiveAlert(@RequestBody Map<String, Object> alertPayload) {
         log.info("Received alert: {}", alertPayload);

@@ -1,0 +1,138 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: catalog
+              uri: lb://catalog-service          # lb:// = look up in Eureka + round-robin
+              predicates:
+                - Path=/api/products/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@clientKeyResolver}"
+                    # Token bucket: refill 20 tokens/s, bucket holds 40 (absorbs short bursts)
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+                - name: CircuitBreaker
+                  args:
+                    name: catalog
+                    fallbackUri: forward:/fallback/catalog-service
+                    # count these 5xx as failures too (default: only exceptions/timeouts). 503 is left out:
+                    # services use it for meaningful "dependency unavailable" answers we want to pass through.
+                    statusCodes: "500,502,504"
+                # Retrying is only safe for idempotent methods. Never blindly retry a POST.
+                - name: Retry
+                  args:
+                    retries: 2
+                    methods: GET
+                    series: SERVER_ERROR
+                    backoff:
+                      firstBackoff: 100ms
+                      maxBackoff: 500ms
+                      factor: 2
+
+            - id: orders
+              uri: lb://order-service
+              predicates:
+                - Path=/api/orders/**
+              filters:
+                # Writes are expensive: a much stricter per-client limit (2/s, burst 5).
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@clientKeyResolver}"
+                    redis-rate-limiter.replenishRate: 2
+                    redis-rate-limiter.burstCapacity: 5
+                    redis-rate-limiter.requestedTokens: 1
+                - name: CircuitBreaker
+                  args:
+                    name: orders
+                    fallbackUri: forward:/fallback/order-service
+                    # count these 5xx as failures too (default: only exceptions/timeouts). 503 is left out:
+                    # services use it for meaningful "dependency unavailable" answers we want to pass through.
+                    statusCodes: "500,502,504"
+
+            - id: inventory
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/inventory/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@clientKeyResolver}"
+                    # Token bucket: refill 20 tokens/s, bucket holds 40 (absorbs short bursts)
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+                - name: CircuitBreaker
+                  args:
+                    name: inventory
+                    fallbackUri: forward:/fallback/inventory-service
+                    # count these 5xx as failures too (default: only exceptions/timeouts). 503 is left out:
+                    # services use it for meaningful "dependency unavailable" answers we want to pass through.
+                    statusCodes: "500,502,504"
+
+            - id: payments
+              uri: lb://payment-service
+              predicates:
+                - Path=/api/payments/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@clientKeyResolver}"
+                    # Token bucket: refill 20 tokens/s, bucket holds 40 (absorbs short bursts)
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+                - name: CircuitBreaker
+                  args:
+                    name: payments
+                    fallbackUri: forward:/fallback/payment-service
+                    # count these 5xx as failures too (default: only exceptions/timeouts). 503 is left out:
+                    # services use it for meaningful "dependency unavailable" answers we want to pass through.
+                    statusCodes: "500,502,504"
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,gateway
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0      # sample everything in dev; use 0.05-0.1 in production
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: false      # metrics are scraped by Prometheus instead (pull model)
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
