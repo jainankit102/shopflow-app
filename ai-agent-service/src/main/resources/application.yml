@@ -1,0 +1,55 @@
+server:
+  port: 8090
+
+logging:
+  level:
+    com.shopflow.ai_agent: DEBUG
+
+spring:
+  application:
+    name: ai-agent-service
+  ai:
+    model:
+      chat: google-genai
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY}
+        chat:
+          model: gemini-3.5-flash-lite
+          temperature: 0.2
+          max-output-tokens: 768
+          #Cache large static system prompts + MCP tool schemas auto
+          auto-cache-thereashold: 2048
+    mcp:
+      client:
+        enabled: true
+        type: SYNC
+        request-timeout: 15s
+        toolcallback:
+          enabled: true
+        streamable-http:
+          connections:
+            shopflow-mcp:
+              url: ${SHOPFLOW_MCP_URL:http://localhost:8091}
+              endpoint: /mcp
+
+shopflow:
+  ai:
+    max-daily-tokens-per-user: 50000
+    max-input-chars: 1500
+    memory-window-size: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+

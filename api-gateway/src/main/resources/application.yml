@@ -102,6 +102,11 @@ spring:
                     # count these 5xx as failures too (default: only exceptions/timeouts). 503 is left out:
                     # services use it for meaningful "dependency unavailable" answers we want to pass through.
                     statusCodes: "500,502,504"
+             # ... existing catalog, inventory, order routes ...
+            - id: ai-agent-service
+              uri: lb://ai-agent-service # or http://localhost:8090 if running without Eureka
+              predicates:
+                - Path=/api/ai/**
 
 eureka:
   client:
