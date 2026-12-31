@@ -1,0 +1,43 @@
+server:
+  port: 8091
+
+logging:
+  level:
+    com.shopflow.mcp.tools: TRACE
+
+spring:
+  application:
+    name: shopflow-mcp-server
+  ai:
+    mcp:
+      server:
+        name: shopflow-mcp-server
+        version: 1.0.0
+        # STATELESS is ideal for horizontally scalable microservices (no sticky sessions)
+        protocol: STATELESS
+        type: SYNC
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+
+shopflow:
+  services:
+    catalog-url: ${CATALOG_SERVICE_URL:http://localhost:8080}
+    inventory-url: ${INVENTORY_SERVICE_URL:http://localhost:8080}
+    order-url: ${ORDER_SERVICE_URL:http://localhost:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    enabled: false
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
